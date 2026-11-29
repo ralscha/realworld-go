@@ -55,6 +55,14 @@ The project utilizes [SQLBoiler](https://github.com/aarondl/sqlboiler) as the da
  npm start
 ```
 
+## Readiness and feed pagination
+
+`GET /readyz` returns HTTP 204 when the database responds and HTTP 503 when it is unavailable. To fetch the second page of the signed-in user's feed, set `TOKEN` to the token returned by login and run:
+
+```sh
+curl -H "Authorization: Token $TOKEN" 'http://localhost:8080/api/articles/feed?limit=10&offset=10'
+```
+
 ## Reverse proxy configuration
 
 Set `REALWORLD_HTTP_TRUSTEDPROXYCIDRS` to a comma-separated list of the CIDRs

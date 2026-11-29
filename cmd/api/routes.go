@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"net/http"
 	"time"
 
@@ -10,6 +11,16 @@ import (
 	"realworldgo.rasc.ch/internal/config"
 	"realworldgo.rasc.ch/internal/response"
 )
+
+func (app *application) readiness(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+	defer cancel()
+	if err := app.database.PingContext(ctx); err != nil {
+		http.Error(w, "database unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
 
 func (app *application) routes() http.Handler {
 	mux := chi.NewRouter()
@@ -32,6 +43,8 @@ func (app *application) routes() http.Handler {
 	mux.Use(httprate.LimitBy(1_000, 1*time.Minute, clientIPRateLimitKey))
 	mux.Use(middleware.Timeout(15 * time.Second))
 	mux.Use(middleware.NoCache)
+
+	mux.Get("/readyz", app.readiness)
 
 	mux.Route("/api", func(r chi.Router) {
 		r.Group(func(r chi.Router) {
